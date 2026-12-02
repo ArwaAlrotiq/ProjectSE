@@ -234,3 +234,67 @@ describe("getScheduleById", () => {
     expect(result).toBeUndefined();
   });
 });
+
+describe("Additional booking scenarios", () => {
+
+  test("BK-18: Book using the selected passenger", () => {
+    localStorage.setItem(
+      "selectedPassengerName", "Test Passenger"
+    );
+
+    const result = booking.bookTickets(
+      "1001", 2, "Passenger", "P001"
+    );
+
+    expect(result.success).toBe(true);
+    expect(result.booking.passengerName)
+      .toBe("Test Passenger");
+    expect(getStoredSchedule().availableSeats).toBe(98);
+  });
+
+  test("BK-19: Reject booking without a selected passenger", () => {
+    localStorage.removeItem("selectedPassengerName");
+
+    const result = booking.bookTickets(
+      "1001", 2, "Passenger", "P001"
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.message).toBe("Passenger name is required");
+    expect(getStoredBookings()).toHaveLength(0);
+  });
+
+  test("BK-20: Reject booking when schedules storage is empty", () => {
+    localStorage.removeItem("trainSchedules");
+
+    const result = booking.bookTickets(
+      "1001", 2, "Test Passenger", "P001"
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.message).toBe("Train schedule not found");
+    expect(getStoredBookings()).toHaveLength(0);
+  });
+
+  test("BK-21: Create booking history when storage is missing", () => {
+    localStorage.removeItem("bookings");
+
+    const result = booking.bookTickets(
+      "1001", 2, "Test Passenger", "P001"
+    );
+
+    expect(result.success).toBe(true);
+    expect(getStoredBookings()).toEqual([result.booking]);
+    expect(getStoredSchedule().availableSeats).toBe(98);
+  });
+
+  test("BK-22: Reject an undefined passenger name", () => {
+    const result = booking.bookTickets(
+      "1001", 2, undefined, "P001"
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.message).toBe("Passenger name is required");
+    expect(getStoredBookings()).toHaveLength(0);
+  });
+});
